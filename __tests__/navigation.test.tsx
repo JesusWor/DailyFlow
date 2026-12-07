@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, configure, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { useStore } from '@/store';
 
@@ -12,6 +12,10 @@ jest.mock('@/components/ProgressRing', () => ({
   ProgressRing: ({ children }: { children: ReactNode }) => children,
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'uuid-1' }));
+
+// Los equipos de GitHub tardan mucho más en cargar las pantallas por primera vez.
+jest.setTimeout(180_000);
+configure({ asyncUtilTimeout: 30_000 });
 
 test('crear el perfil, agregar una actividad, completarla y recorrer la app', async () => {
   await renderRouter('./app', { initialUrl: '/' });
