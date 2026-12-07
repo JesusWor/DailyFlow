@@ -1,0 +1,42 @@
+# Genera DailyFlow.ipa sin firmar; Sideloadly lo firma con tu Apple ID al instalarlo.
+name: iOS
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Compilar
+        run: >
+          xcodebuild build
+          -workspace ios/DailyFlow.xcworkspace
+          -scheme DailyFlow
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+      - name: Empaquetar
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/DailyFlow.app Payload/
+          test -f Payload/DailyFlow.app/main.jsbundle
+          zip -qry DailyFlow.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DailyFlow
+          path: DailyFlow.ipa
